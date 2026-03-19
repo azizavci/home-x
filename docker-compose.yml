@@ -1,0 +1,49 @@
+services:
+
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      FLASK_PORT: "5000"
+      FLASK_DEBUG: "false"
+
+      # Database: "sqlite" (default) or "mongo"
+      DB_TYPE: "sqlite"
+      DB_PATH: "/data/home-x.db"
+
+      # MongoDB (only used when DB_TYPE=mongo)
+      MONGO_URI: "mongodb://mongo:27017"
+      MONGO_DB_NAME: "home-x"
+
+      # Arduino serial port inside the container (e.g. /dev/ttyUSB0 or /dev/ttyACM0)
+      ARDUINO_PORT: "/dev/ttyUSB0"
+      BAUD_RATE: "9600"
+
+    volumes:
+      - db-data:/data          # persists SQLite database
+
+    # ── Arduino passthrough ──────────────────────────────────────────────
+    # Uncomment the lines below to pass the Arduino serial port into the container.
+    # Find the correct port with: ls /dev/tty{USB,ACM}*
+    #
+    # devices:
+    #   - "/dev/ttyUSB0:/dev/ttyUSB0"   # most Arduino boards
+    # group_add:
+    #   - "dialout"                      # grants serial port access
+    # ────────────────────────────────────────────────────────────────────
+
+    depends_on:
+      - mongo
+
+  # MongoDB — only needed when DB_TYPE=mongo
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  db-data:
+  mongo-data:

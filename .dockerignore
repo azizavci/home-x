@@ -1,0 +1,18 @@
+# Node
+frontend/node_modules
+frontend/.vite
+
+# Python
+backend/__pycache__
+backend/**/__pycache__
+backend/*.pyc
+backend/.venv
+backend/venv
+
+# Database (use the Docker volume instead)
+backend/home-x.db
+
+# Git / editor
+.git
+.gitignore
+**/.DS_Store
