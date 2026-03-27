@@ -4,14 +4,14 @@ from datetime import datetime
 
 @dataclass
 class SensorReading:
-    """A single reading from the sensor.
-
-    This class has no library dependencies.
-    It only answers the question: 'what is sensor data?'
-    """
+    """A single reading from the sensor."""
     temperature: float
     humidity: float
-    arduino_ms: int
+    ldr: int = 0
+    lux: int = 0
+    zone: str = ""
+    mode: str = ""
+    score: int = 0
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
     id: int | None = None
 
@@ -20,10 +20,13 @@ class SensorReading:
             "id": self.id,
             "temperature": self.temperature,
             "humidity": self.humidity,
-            "arduino_ms": self.arduino_ms,
+            "ldr": self.ldr,
+            "lux": self.lux,
+            "zone": self.zone,
+            "mode": self.mode,
+            "score": self.score,
             "timestamp": self.timestamp,
         }
 
     def is_valid(self) -> bool:
-        """Basic validation: within DHT11 measurement range?"""
         return (0 <= self.temperature <= 50) and (20 <= self.humidity <= 90)

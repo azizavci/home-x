@@ -5,12 +5,6 @@ from config.settings import settings
 
 
 class SensorRepository(BaseSensorRepository):
-    """SQLite implementation.
-
-    Implements the BaseSensorRepository interface.
-    The MongoDB version will implement the same methods.
-    """
-
     def __init__(self, db_path: str = None):
         self.db_path = db_path or settings.DB_PATH
         self._create_table()
@@ -25,48 +19,54 @@ class SensorRepository(BaseSensorRepository):
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     temperature REAL NOT NULL,
                     humidity REAL NOT NULL,
-                    arduino_ms INTEGER NOT NULL,
+                    ldr INTEGER NOT NULL DEFAULT 0,
+                    lux INTEGER NOT NULL DEFAULT 0,
+                    zone TEXT NOT NULL DEFAULT '',
+                    mode TEXT NOT NULL DEFAULT '',
+                    score INTEGER NOT NULL DEFAULT 0,
                     timestamp TEXT NOT NULL
                 )
             """)
+            for col, coltype in [("ldr", "INTEGER"), ("lux", "INTEGER"), ("zone", "TEXT"), ("mode", "TEXT"), ("score", "INTEGER")]:
+                try:
+                    conn.execute(f"ALTER TABLE sensor_readings ADD COLUMN {col} {coltype} NOT NULL DEFAULT 0")
+                except sqlite3.OperationalError:
+                    pass
 
     def save(self, reading: SensorReading) -> SensorReading:
-        """Saves a single reading to the database."""
         with self._get_connection() as conn:
             cursor = conn.execute(
-                """INSERT INTO sensor_readings (temperature, humidity, arduino_ms, timestamp)
-                   VALUES (?, ?, ?, ?)""",
-                (reading.temperature, reading.humidity, reading.arduino_ms, reading.timestamp)
+                """INSERT INTO sensor_readings (temperature, humidity, ldr, lux, zone, mode, score, timestamp)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (reading.temperature, reading.humidity, reading.ldr, reading.lux,
+                 reading.zone, reading.mode, reading.score, reading.timestamp)
             )
             reading.id = cursor.lastrowid
         return reading
 
     def get_all(self, limit: int = 100) -> list[SensorReading]:
-        """Returns the last N readings (newest to oldest)."""
         with self._get_connection() as conn:
             rows = conn.execute(
-                "SELECT id, temperature, humidity, arduino_ms, timestamp FROM sensor_readings ORDER BY id DESC LIMIT ?",
+                "SELECT id, temperature, humidity, ldr, lux, zone, mode, score, timestamp FROM sensor_readings ORDER BY id DESC LIMIT ?",
                 (limit,)
             ).fetchall()
-
         return [
-            SensorReading(id=r[0], temperature=r[1], humidity=r[2], arduino_ms=r[3], timestamp=r[4])
+            SensorReading(id=r[0], temperature=r[1], humidity=r[2], ldr=r[3], lux=r[4],
+                          zone=r[5], mode=r[6], score=r[7], timestamp=r[8])
             for r in rows
         ]
 
     def get_latest(self) -> SensorReading | None:
-        """Returns the most recent reading."""
         with self._get_connection() as conn:
             row = conn.execute(
-                "SELECT id, temperature, humidity, arduino_ms, timestamp FROM sensor_readings ORDER BY id DESC LIMIT 1"
+                "SELECT id, temperature, humidity, ldr, lux, zone, mode, score, timestamp FROM sensor_readings ORDER BY id DESC LIMIT 1"
             ).fetchone()
-
         if row:
-            return SensorReading(id=row[0], temperature=row[1], humidity=row[2], arduino_ms=row[3], timestamp=row[4])
+            return SensorReading(id=row[0], temperature=row[1], humidity=row[2], ldr=row[3], lux=row[4],
+                                 zone=row[5], mode=row[6], score=row[7], timestamp=row[8])
         return None
 
     def get_count(self) -> int:
-        """Returns the total record count."""
         with self._get_connection() as conn:
             row = conn.execute("SELECT COUNT(*) FROM sensor_readings").fetchone()
         return row[0]
